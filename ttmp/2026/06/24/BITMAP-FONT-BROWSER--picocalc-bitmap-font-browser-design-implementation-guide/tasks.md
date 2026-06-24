@@ -32,12 +32,12 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 - [x] `core/types.ts` — SlicingConfig, GlyphSet, RenderRequest, FontDescriptor
 - [x] `core/heuristics.ts` — guessSlicing (matches script 02)
 - [x] `core/fontLoader.ts` — ImageData → GlyphSet (slice + binarize)
-- [ ] `core/renderer.ts` — blitGlyph + renderText (integer-only)
-- [ ] Vitest: synthetic glyph render at 1×/2×, clipping, slicer on 16X16-F1
+- [x] `core/renderer.ts` — blitGlyph + renderText (integer-only)
+- [x] Vitest: synthetic glyph render at 1×/2×, clipping, slicer on 16X16-F1
 
 ## Phase 4 — PreviewCanvas
 
-- [ ] Load selected sheet PNG → ImageData; memoized GlyphSet selector
+- [x] Load selected sheet PNG → ImageData; memoized GlyphSet selector
 - [ ] Render to canvas via putImageData; `image-rendering: pixelated`
 - [ ] Default canvas 320×320
 

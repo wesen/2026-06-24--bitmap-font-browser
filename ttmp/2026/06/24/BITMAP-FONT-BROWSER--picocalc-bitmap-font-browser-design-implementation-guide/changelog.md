@@ -54,3 +54,12 @@ Phase 4: PreviewCanvas + offline renderer; fixed colored-ink binarization (backg
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/core/fontLoader.ts — background-distance binarization
 
+
+## 2026-06-24
+
+Phase 5: Controls bar (size/zoom/theme/text/presets) (commit 3ef494d)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/components/Controls.tsx — controls
+
