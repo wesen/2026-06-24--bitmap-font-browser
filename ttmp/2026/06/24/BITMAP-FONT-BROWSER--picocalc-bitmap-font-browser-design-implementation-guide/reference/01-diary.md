@@ -299,3 +299,65 @@ This proves the dev/prod integration story end-to-end.
 ### Technical details
 - Versions: React 18.3, @reduxjs/toolkit 2.x, react-redux 9.3, Vite 6.4, TypeScript 5.9, Vitest 2.1.
 - Default selection picks the first sheet whose `cellSource !== "unknown"` so the preview opens on a renderable font.
+
+## Step 5: Phase 3 — portable core modules (heuristics, loader, renderer) + tests
+
+Implemented the framework-free heart of the app per guide §9/§10, with unit
+tests. `bits.ts` holds the packed-1bpp helpers (the exact byte layout the
+firmware baker will emit). `heuristics.ts` ports the manifest's slicing guess
+(filename `NNxNN` → common-divisor → unknown). `fontLoader.ts` slices a sheet
+`ImageData` into a binarized `GlyphSet` (luminance threshold + invert). And
+`renderer.ts` is the integer-only blit: `blitGlyph` (nearest-neighbor zoom,
+clipping, optional transparent background) and `renderText` (newline + column
+wrap layout), plus `gridFor` for the dimensions label.
+
+I wrote 21 Vitest tests covering exact pixel placement at zoom 1 and 2, edge
+clipping, newline/wrap layout, `drawBg` transparency, slicer `has`/bit output
+with invert, and the heuristic's three resolution paths. All pass; `pnpm
+typecheck` (which includes the test files) is clean.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Implement Phase 3 — the portable rendering/slicing core — with thorough unit tests, since it is both the visual engine and the firmware reference.
+
+**Inferred user intent:** A correct, test-backed rendering core that can be trusted and later ported to C.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `core/bits.ts`: `getBit`/`setBit`/`packedByteLength`.
+- `core/heuristics.ts`: `guessCell` + `guessSlicing` (mirrors script 02).
+- `core/fontLoader.ts`: `luminance`, `gridDimensions`, `loadGlyphSet`.
+- `core/renderer.ts`: `Framebuffer`, `setPixel`, `fill`, `codepointToIndex`, `blitGlyph`, `renderText`, `gridFor`.
+- `core/testutil.ts` + `heuristics.test.ts` + `fontLoader.test.ts` + `renderer.test.ts` (21 tests).
+- `pnpm test --run` → 21 passed; `pnpm typecheck` clean.
+
+### Why
+- Building and testing the core in isolation (no React/canvas) keeps it portable and makes correctness cheap to verify before any UI exists.
+
+### What worked
+- Structural `ImageDataLike`/`Framebuffer` interfaces let tests run headless (no jsdom canvas) while matching the real `ImageData` shape exactly.
+- ASCII-art test helpers (`makeGlyphSet`, `makeImage`) make pixel expectations readable.
+
+### What didn't work
+- N/A — tests passed on first run after writing the helpers.
+
+### What was tricky to build
+- The XOR for `invert`: a pixel is "on" when `(luminance >= threshold) !== invert`. Easy to get backwards; the `invert flips on/off` test pins it (previously-solid pixel → off, previously-empty cell → fully on).
+- Row-count math with offsets/gaps: `rows = floor((height - offsetY + gapY) / (cellH + gapY))` so the last row needs no trailing gap. Verified by `gridDimensions` test.
+
+### What warrants a second pair of eyes
+- `codepointToIndex` falls back to index 0 (space) for out-of-range codepoints; confirm that matches the intended firmware behavior (vs. drawing nothing).
+
+### What should be done in the future
+- Phase 4: wire `PreviewCanvas` — fetch the selected sheet PNG → `ImageData` → `loadGlyphSet` → `renderText` → `putImageData`, with memoized selectors.
+
+### Code review instructions
+- Start at `web/src/core/renderer.ts` (blit) and `web/src/core/fontLoader.ts` (slice).
+- Validate: `cd web && pnpm test --run` (21 tests) and `pnpm typecheck`.
+
+### Technical details
+- Bit index for glyph `g`, pixel `(x,y)`: `g*cellW*cellH + y*cellW + x`; byte `>>3`, bit `&7`.
+- `gridFor(8×8, 320,320, 1) = 40×40`; `(16×16,320,320,1) = 20×20` — the cell→grid mapping surfaced in the UI.
