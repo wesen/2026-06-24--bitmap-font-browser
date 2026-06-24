@@ -45,3 +45,12 @@ Phase 3: portable core modules + 21 unit tests (commit 09cd6e2)
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/core/renderer.ts — blit
 
+
+## 2026-06-24
+
+Phase 4: PreviewCanvas + offline renderer; fixed colored-ink binarization (background-distance) (commit b418017)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/core/fontLoader.ts — background-distance binarization
+

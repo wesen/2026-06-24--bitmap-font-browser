@@ -29,9 +29,9 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 
 ## Phase 3 — Core portable modules (+ unit tests)
 
-- [ ] `core/types.ts` — SlicingConfig, GlyphSet, RenderRequest, FontDescriptor
-- [ ] `core/heuristics.ts` — guessSlicing (matches script 02)
-- [ ] `core/fontLoader.ts` — ImageData → GlyphSet (slice + binarize)
+- [x] `core/types.ts` — SlicingConfig, GlyphSet, RenderRequest, FontDescriptor
+- [x] `core/heuristics.ts` — guessSlicing (matches script 02)
+- [x] `core/fontLoader.ts` — ImageData → GlyphSet (slice + binarize)
 - [ ] `core/renderer.ts` — blitGlyph + renderText (integer-only)
 - [ ] Vitest: synthetic glyph render at 1×/2×, clipping, slicer on 16X16-F1
 
