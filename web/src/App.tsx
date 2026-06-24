@@ -4,6 +4,7 @@ import { loadManifest } from "./store/fontsSlice";
 import PreviewCanvas from "./components/PreviewCanvas";
 import Controls from "./components/Controls";
 import FontList from "./components/FontList";
+import SlicerEditor from "./components/SlicerEditor";
 
 // Phase 2 app shell: 3-pane layout that loads the font catalog on boot. The
 // panes are filled in by later phases (FontList, Controls, PreviewCanvas,
@@ -62,7 +63,10 @@ export default function App() {
       <main style={{ display: "grid", gridTemplateRows: "auto 1fr", overflow: "hidden" }}>
         <div style={{ padding: 8, borderBottom: "1px solid #2a2e37" }}>
           {status === "ready" ? (
-            <Controls />
+            <>
+              <Controls />
+              <SlicerEditor />
+            </>
           ) : (
             <span style={{ opacity: 0.6, fontSize: 12 }}>Controls</span>
           )}

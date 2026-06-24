@@ -541,3 +541,54 @@ the whole collection rather than just the default font.
 
 ### Technical details
 - `dimsBadge` returns `?×?` and a "needs slicing" amber note when `cellW/cellH` are null (`cellSource === "unknown"`).
+
+## Step 9: Phase 7 — SlicerEditor + persistence (completes v1 functionality)
+
+Built the collapsible `SlicerEditor`: numeric inputs for cellW/cellH, offsets,
+gaps, columns, firstCodepoint, threshold, an invert toggle, and a **live grid
+overlay** drawn on the raw sheet (sky-blue cell lines from the current config) so
+the user can see the slicing and nudge it until the grid lands on the glyphs.
+Editing writes the full config into the slicing slice keyed by font name; the
+store subscription (Phase 2) persists it to `localStorage`, and "reset" drops the
+override back to the heuristic. This closes the loop on the ~15% of sheets that
+don't auto-slice and finishes the v1 feature set.
+
+I added a unit test for the slicing reducers and the effective-slicing selector
+(override vs. heuristic), the persistence-critical path. Suite is now 29 tests.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Implement Phase 7 — the editable, persisted slicer with a visual overlay.
+
+**Inferred user intent:** Be able to correct any mis-sliced sheet and have the fix stick.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `components/SlicerEditor.tsx`: field inputs + invert + reset, sheet canvas with grid overlay from `gridDimensions`.
+- Wired into `App.tsx` under the controls; `setSlicing`/`clearSlicing` dispatchers.
+- `store/slicing.test.ts`: reducers + `selectEffectiveSlicing`. 29 tests green; typecheck/build clean.
+
+### Why
+- Persisting to `localStorage` (per the design's ADR-2) makes corrections durable without a backend; the optional server endpoint stays a future option.
+
+### What didn't work
+- N/A (typecheck/build/tests green).
+
+### What was tricky to build
+- The overlay's grid math must match the slicer exactly, so I reused `gridDimensions` from `fontLoader` rather than re-deriving cols/rows — single source of truth, no drift between the overlay and the actual cut.
+
+### What warrants a second pair of eyes
+- First edit promotes the heuristic config to a stored override (so the heuristic value is now "frozen"); confirm that's the desired semantics vs. storing only changed fields.
+
+### What should be done in the future
+- Phase 8 (backlog): multi-font comparison, character-map inspector, export (PNG / C header), list virtualization.
+
+### Code review instructions
+- Start at `web/src/components/SlicerEditor.tsx` (overlay + dispatch) and `web/src/store/slicingSlice.ts` (persistence shape).
+- Validate: `cd web && pnpm test --run` (29). In the app: pick a "needs slicing" font, adjust cellW/offset until the grid aligns, reload — the override persists.
+
+### Technical details
+- Overlay lines drawn at `offset + n*(cell+gap) + 0.5` (half-pixel for crisp 1px lines) in sheet coordinates; canvas is CSS-scaled (`pixelated`) by 1–3× based on sheet width.
