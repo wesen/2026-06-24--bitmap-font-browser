@@ -680,25 +680,32 @@ proxy to the Go API, or just run Go and point Vite's dev proxy at `:8080`.
 
 1. **Asset pipeline (DONE).** `scripts/01-download-fonts.sh`,
    `scripts/02-build-manifest.py` → `assets/fonts/` + `manifest.json`.
-2. **Go server skeleton.** `cmd/server/main.go`: serve `/assets/fonts/*`,
-   `/api/fonts`. Verify `curl /api/fonts | jq .count` == 817.
-3. **Vite + React + Redux scaffold.** `web/` with `store/` slices and `App.tsx`
-   3-pane layout; load manifest into `fontsSlice`.
-4. **Core (portable) modules.** `core/types.ts`, `core/heuristics.ts`,
-   `core/fontLoader.ts`, `core/renderer.ts`. Unit-test `renderText` against a
-   tiny synthetic `GlyphSet`.
-5. **PreviewCanvas.** Wire selected font → load PNG → `loadGlyphSet` → `renderText`
-   → `putImageData`. Default canvas 320×320, `image-rendering: pixelated`.
-6. **Controls + presets.** Canvas size dropdown, zoom, fg/bg, preset picker,
-   live text.
-7. **FontList with dimension badges.** Name + cell size + derived grid label;
+2. **Go server skeleton (DONE).** `cmd/server/main.go`: serve `/assets/fonts/*`,
+   `/api/fonts`. Verified `curl /api/fonts | jq .count` == 817.
+3. **Vite + React + Redux scaffold (DONE).** `web/` with `store/` slices and
+   `App.tsx` 3-pane layout; loads manifest into `fontsSlice`.
+4. **Core (portable) modules (DONE).** `core/{types,heuristics,fontLoader,renderer}.ts`
+   + 26 Vitest tests (incl. a real-sheet integration test).
+5. **PreviewCanvas (DONE).** selected font → load PNG → `loadGlyphSet` → `renderText`
+   → `putImageData`; default 320×320, `image-rendering: pixelated`.
+6. **Controls + presets (DONE).** Canvas size dropdown, zoom, fg/bg, preset
+   picker, live text.
+7. **FontList with dimension badges (DONE).** Name + cell size + derived grid;
    search/filter.
-8. **SlicerEditor + persistence.** Grid overlay, numeric controls, `localStorage`
-   override hydration/write-through.
-9. **Polish & later features.** Comparison view, char map, theme presets, export.
+8. **SlicerEditor + persistence (DONE).** Live grid overlay, numeric controls,
+   `localStorage` override hydration/write-through.
+9. **Polish & later features (BACKLOG).** Comparison view, char map, export
+   (PNG / C header), list virtualization.
 
 Each numbered step is a commit (or a few), with a diary entry and a
-`docmgr changelog update` referencing the commit hash.
+`docmgr changelog update` referencing the commit hash. Steps 1–8 are implemented;
+see the diary for the chronological record and the `08X08-F1` colored-ink fix.
+
+> **Offline renderer.** `web/tools/render-sample.mts` (run via
+> `make render-sample`) renders text in any sheet to a PNG using the *exact*
+> portable core. It's the headless verification path (the sandboxed browser
+> can't run) and the seed of the firmware preview. Sample outputs live in the
+> ticket's `various/` directory.
 
 ---
 
@@ -712,9 +719,16 @@ Each numbered step is a commit (or a few), with a diary entry and a
   `count`, `has['#']==1`, `has['$']==0` (font omits `$`).
 - **Heuristic tests**: assert `guessSlicing` returns 16×16/filename for `16X16-F1`,
   and `unknown` for a named sheet with no size token.
-- **Manifest invariant**: `count == 817`; every entry has positive `width/height`.
-- **Visual diff (manual / Playwright later)**: screenshot 320×320 render of a few
-  fonts; eyeball against the ASCII rendering captured during research.
+- **Manifest invariant** (Go test): `count == 817`; every entry has positive
+  `width/height`; `16X16-F1` resolves 16/filename.
+- **Real-sheet integration** (DONE): `fontLoader.integration.test.ts` decodes
+  `16X16-F1` via ImageMagick and asserts 60 glyphs, `has[' ']==0`, `has['#']==1`,
+  `has['$']==0`, and that "ABC" renders >0 foreground pixels.
+- **Colored-ink regression** (DONE): red `(240,0,0)` on black is detected as ink
+  despite luma < 128 (the `08X08-F1` bug).
+- **Visual verification** (DONE, offline): `make render-sample` renders fonts to
+  PNGs via the real core (browser blocked in the sandbox); eyeballed against the
+  research ASCII dumps. Current suite: **29 Vitest + Go tests**, all green.
 - **Cross-check vs firmware (future)**: golden-image the JS renderer output and
   the C port for the same `GlyphSet` + text; bytes must match after format
   conversion.
