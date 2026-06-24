@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { loadManifest } from "./store/fontsSlice";
 import PreviewCanvas from "./components/PreviewCanvas";
 import Controls from "./components/Controls";
+import FontList from "./components/FontList";
 
 // Phase 2 app shell: 3-pane layout that loads the font catalog on boot. The
 // panes are filled in by later phases (FontList, Controls, PreviewCanvas,
@@ -50,8 +51,12 @@ export default function App() {
         </span>
       </header>
 
-      <aside style={{ borderRight: "1px solid #2a2e37", overflow: "auto", padding: 8 }}>
-        <div style={{ opacity: 0.6, fontSize: 12, marginBottom: 6 }}>FontList (Phase 6)</div>
+      <aside style={{ borderRight: "1px solid #2a2e37", overflow: "hidden", padding: 8 }}>
+        {status === "ready" ? (
+          <FontList />
+        ) : (
+          <div style={{ opacity: 0.6, fontSize: 12 }}>loading…</div>
+        )}
       </aside>
 
       <main style={{ display: "grid", gridTemplateRows: "auto 1fr", overflow: "hidden" }}>

@@ -493,3 +493,48 @@ asks from the original brief.
 
 ### Technical details
 - Custom size selects `sizeId="custom"` and shows W×H inputs (clamped ≥1 in the slice).
+
+## Step 8: Phase 6 — FontList with dimension badges
+
+Added the left-pane `FontList`: a search box over all 817 fonts and a scrollable
+list where each row shows the font name, its cell size, and the grid it yields on
+the current canvas/zoom (e.g. `16×16 · 20×20 grid`). Unknown-cell sheets are
+flagged in amber with "needs slicing". Clicking a row selects the font and drives
+the preview. This is the at-a-glance "dimensions" surface from the brief, now for
+the whole collection rather than just the default font.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Implement Phase 6 — the searchable font list with cell/grid badges.
+
+**Inferred user intent:** Browse and pick any of the 817 fonts and immediately see its dimensions.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `components/FontList.tsx`: search (dispatches `setQuery`), filtered list, per-row `dimsBadge` via `gridFor`, select on click, unknown-cell flag.
+- Wired into `App.tsx`; `pnpm typecheck` + `pnpm build` clean.
+
+### Why
+- The grid badge recomputes from the current canvas/zoom, so switching size/zoom updates every row's dimensions live — exactly the legibility-vs-density feel the tool is for.
+
+### What didn't work
+- N/A (typecheck/build green first try).
+
+### What was tricky to build
+- Performance hedge: filtering re-renders the list on each keystroke. Capped rendered rows at `MAX_ROWS = 400` with a "showing 400" note to avoid a pathological 817-row DOM churn; full virtualization is deferred (Phase 8).
+
+### What warrants a second pair of eyes
+- The row cap is a simple guard, not real windowing; if users need to scroll past 400 matches, add react-window or similar.
+
+### What should be done in the future
+- Phase 7: `SlicerEditor` + persistence — fix the ~15% unknown/incorrect sheets and save overrides to localStorage.
+
+### Code review instructions
+- Start at `web/src/components/FontList.tsx`; confirm `dimsBadge` and selection.
+- Validate: `make build && ./bfb`, search e.g. "16X16", pick a font, watch the preview + badge update with canvas/zoom.
+
+### Technical details
+- `dimsBadge` returns `?×?` and a "needs slicing" amber note when `cellW/cellH` are null (`cellSource === "unknown"`).
