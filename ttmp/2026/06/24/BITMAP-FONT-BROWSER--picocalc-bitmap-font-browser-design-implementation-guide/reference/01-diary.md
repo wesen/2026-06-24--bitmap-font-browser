@@ -19,6 +19,10 @@ RelatedFiles:
       Note: Typed manifest loader/validator
     - Path: ttmp/2026/06/24/BITMAP-FONT-BROWSER--picocalc-bitmap-font-browser-design-implementation-guide/scripts/01-download-fonts.sh
       Note: Asset download script (Step 1)
+    - Path: web/src/core/types.ts
+      Note: Shared core contracts
+    - Path: web/src/store/index.ts
+      Note: Phase 2 Redux store + localStorage persistence
 ExternalSources:
     - https://github.com/ianhan/BitmapFonts
 Summary: Chronological investigation/implementation diary for the PicoCalc Bitmap Font Browser ticket.
@@ -26,6 +30,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: Record what was done, why, what worked/failed, and how to continue.
 WhenToUse: Read before resuming work on BITMAP-FONT-BROWSER.
 ---
+
 
 
 

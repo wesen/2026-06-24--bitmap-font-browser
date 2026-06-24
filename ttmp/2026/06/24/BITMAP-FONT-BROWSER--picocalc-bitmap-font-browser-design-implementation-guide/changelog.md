@@ -27,3 +27,12 @@ Phase 1: Go server skeleton (routes, embed SPA, manifest loader+test) (commit 38
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/cmd/server/main.go — server
 
+
+## 2026-06-24
+
+Phase 2: web scaffold (Vite+React+Redux store/slices, app shell, core types); integrated with Go embed (commit fd02ce6)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/store/index.ts — store
+
