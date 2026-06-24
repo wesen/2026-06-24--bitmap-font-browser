@@ -21,6 +21,8 @@ RelatedFiles:
       Note: Asset download script (Step 1)
     - Path: web/src/components/Controls.tsx
       Note: Phase 5 interactive controls
+    - Path: web/src/components/FontList.tsx
+      Note: Phase 6 searchable font list
     - Path: web/src/components/PreviewCanvas.tsx
       Note: Phase 4 preview pipeline
     - Path: web/src/core/fontLoader.ts
@@ -40,6 +42,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: Record what was done, why, what worked/failed, and how to continue.
 WhenToUse: Read before resuming work on BITMAP-FONT-BROWSER.
 ---
+
 
 
 

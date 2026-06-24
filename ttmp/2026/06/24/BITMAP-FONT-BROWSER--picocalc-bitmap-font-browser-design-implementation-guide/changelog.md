@@ -63,3 +63,12 @@ Phase 5: Controls bar (size/zoom/theme/text/presets) (commit 3ef494d)
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/components/Controls.tsx — controls
 
+
+## 2026-06-24
+
+Phase 6: FontList with dimension badges (commit 9e7d0c2)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/components/FontList.tsx — font list
+

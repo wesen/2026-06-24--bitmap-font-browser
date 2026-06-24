@@ -38,8 +38,8 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 ## Phase 4 — PreviewCanvas
 
 - [x] Load selected sheet PNG → ImageData; memoized GlyphSet selector
-- [ ] Render to canvas via putImageData; `image-rendering: pixelated`
-- [ ] Default canvas 320×320
+- [x] Render to canvas via putImageData; `image-rendering: pixelated`
+- [x] Default canvas 320×320
 
 ## Phase 5 — Controls + presets + dimensions
 
