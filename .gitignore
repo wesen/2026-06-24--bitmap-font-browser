@@ -1,0 +1,15 @@
+# Go build output
+/bfb
+*.out
+
+# Node / Vite
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Embedded SPA build artifacts (placeholder index.html is tracked; build output is not)
+internal/spa/dist/*
+!internal/spa/dist/index.html
+
+# Editor / OS
+.DS_Store

@@ -13,6 +13,10 @@ Owners: []
 RelatedFiles:
     - Path: assets/fonts/manifest.json
       Note: Manifest produced in Step 1
+    - Path: cmd/server/main.go
+      Note: Phase 1 server (routes + SPA fallback)
+    - Path: internal/manifest/manifest.go
+      Note: Typed manifest loader/validator
     - Path: ttmp/2026/06/24/BITMAP-FONT-BROWSER--picocalc-bitmap-font-browser-design-implementation-guide/scripts/01-download-fonts.sh
       Note: Asset download script (Step 1)
 ExternalSources:
@@ -22,6 +26,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: Record what was done, why, what worked/failed, and how to continue.
 WhenToUse: Read before resuming work on BITMAP-FONT-BROWSER.
 ---
+
 
 
 # Diary
@@ -168,3 +173,64 @@ in the ticket, validate docmgr hygiene, and upload to reMarkable.
 
 ### Technical details
 - reMarkable path: `/ai/2026/06/24/BITMAP-FONT-BROWSER/BITMAP-FONT-BROWSER Intern Design Guide.pdf`.
+
+## Step 3: Phase 1 — Go server skeleton + build plumbing
+
+Implemented the backend per guide §12. It is a standard-library `net/http`
+`*ServeMux` server (no third-party router, per `AGENTS.md`) with three routes:
+static font sheets under `/assets/fonts/`, the catalog at `/api/fonts`, and the
+embedded SPA at `/`. The SPA is embedded from `internal/spa/dist` via `go:embed`
+with a committed placeholder `index.html`, so `go build` works before the web app
+exists; a `-web-dist` flag serves the UI from disk in dev. Added a typed manifest
+loader that validates the catalog on startup, a Go test asserting the real
+manifest has 817 fonts, and a Makefile.
+
+I smoke-tested the running server: `/api/fonts` returns `count: 817`, a sheet PNG
+is served as `image/png`, and `/` returns the placeholder. This closes Phase 1.
+
+### Prompt Context
+
+**User prompt (verbatim):** "add phases and tasks to the ticket, then implement them one by one, keeping a detailed diary as you work, committing at appropriate intervals."
+
+**Assistant interpretation:** Restructure the ticket into implementation phases, then build the app phase-by-phase with a diary entry and commit per phase.
+
+**Inferred user intent:** Drive the project from design into a working, well-documented implementation in reviewable increments.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `go mod init github.com/wesen/bitmap-font-browser` (Go 1.25.5).
+- `cmd/server/main.go`: ServeMux routes; SPA file-server with index.html fallback; flags `-addr`, `-assets`, `-web-dist`.
+- `internal/spa/spa.go` + placeholder `dist/index.html` (`//go:embed all:dist`).
+- `internal/manifest/manifest.go`: typed `Manifest`/`FontDescriptor` + `Load` with validation.
+- `internal/manifest/manifest_test.go`: asserts real manifest count == 817 and `16X16-F1` resolves 16/filename.
+- `Makefile` (run/build/build-web/dev-web/test/fmt/manifest/assets) and `.gitignore`.
+- `go build ./...`, `go vet ./...`, `go test ./...` all clean.
+
+### Why
+- A thin, std-lib server keeps the deploy a single binary and matches the design's "backend is thin; logic lives in portable JS" split.
+
+### What worked
+- `go:embed all:dist` with a committed placeholder lets the Go build succeed independently of the web build — important for CI ordering.
+- Startup manifest validation surfaces asset problems immediately (logs "loaded manifest: 817 fonts").
+
+### What didn't work
+- First compile failed: I used `path.Clean` in `spaHandler` but had only imported `path/filepath`. Fix: add `"path"` to imports. (`go build` error: `undefined: path`.)
+
+### What was tricky to build
+- `go:embed` paths are relative to the Go source file and the target dir must contain ≥1 embeddable file, or the build fails with `cannot embed directory dist: contains no embeddable files`. Solved by committing `internal/spa/dist/index.html` and pointing the directive at `all:dist`.
+- SPA fallback: distinguishing "serve this real static file" from "fall back to index.html for client routes" without leaking 404s — done by `fsys.Open(clean)` probing existence before delegating to `http.FileServer`.
+
+### What warrants a second pair of eyes
+- `.gitignore` keeps the placeholder `index.html` tracked but ignores other `internal/spa/dist/*`; after `make build-web` the placeholder is overwritten by real output and will show as modified. Acceptable (build artifact) but worth confirming the team is fine with it.
+
+### What should be done in the future
+- Phase 2: Vite + React + Redux scaffold; wire `dev-web` proxy to `:8080`.
+
+### Code review instructions
+- Start at `cmd/server/main.go` (routes + SPA fallback), then `internal/manifest/manifest.go`.
+- Validate: `go test ./...`; then `go run ./cmd/server -addr :8099` and `curl -s localhost:8099/api/fonts | jq .count` → 817.
+
+### Technical details
+- Routes use Go 1.22 method patterns (`GET /api/fonts`, `GET /assets/fonts/`).
+- Verified: `Content-Type: image/png` for `/assets/fonts/16X16-F1.png` (1548 bytes); manifest `fonts[0].name == "08X08-F1"`.
