@@ -1,0 +1,65 @@
+import { useEffect } from "react";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
+import { loadManifest } from "./store/fontsSlice";
+
+// Phase 2 app shell: 3-pane layout that loads the font catalog on boot. The
+// panes are filled in by later phases (FontList, Controls, PreviewCanvas,
+// SlicerEditor); for now they show wiring/status so the scaffold is runnable.
+export default function App() {
+  const dispatch = useAppDispatch();
+  const status = useAppSelector((s) => s.fonts.status);
+  const error = useAppSelector((s) => s.fonts.error);
+  const count = useAppSelector((s) => s.fonts.manifest.length);
+  const selected = useAppSelector((s) => s.fonts.selected);
+
+  useEffect(() => {
+    dispatch(loadManifest());
+  }, [dispatch]);
+
+  return (
+    <div
+      style={{
+        fontFamily: "ui-monospace, Menlo, Consolas, monospace",
+        display: "grid",
+        gridTemplateColumns: "260px 1fr",
+        gridTemplateRows: "auto 1fr",
+        height: "100vh",
+        color: "#ddd",
+        background: "#15171c",
+      }}
+    >
+      <header
+        style={{
+          gridColumn: "1 / 3",
+          padding: "8px 12px",
+          borderBottom: "1px solid #2a2e37",
+          display: "flex",
+          gap: 12,
+          alignItems: "baseline",
+        }}
+      >
+        <strong>Bitmap Font Browser</strong>
+        <span style={{ opacity: 0.6, fontSize: 12 }}>
+          {status === "ready"
+            ? `${count} fonts · selected: ${selected ?? "—"}`
+            : status === "error"
+              ? `error: ${error}`
+              : "loading catalog…"}
+        </span>
+      </header>
+
+      <aside style={{ borderRight: "1px solid #2a2e37", overflow: "auto", padding: 8 }}>
+        <div style={{ opacity: 0.6, fontSize: 12, marginBottom: 6 }}>FontList (Phase 6)</div>
+      </aside>
+
+      <main style={{ display: "grid", gridTemplateRows: "auto 1fr", overflow: "hidden" }}>
+        <div style={{ padding: 8, borderBottom: "1px solid #2a2e37", opacity: 0.6, fontSize: 12 }}>
+          Controls (Phase 5)
+        </div>
+        <div style={{ overflow: "auto", padding: 12, opacity: 0.6, fontSize: 12 }}>
+          PreviewCanvas (Phase 4)
+        </div>
+      </main>
+    </div>
+  );
+}

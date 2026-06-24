@@ -15,9 +15,9 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 
 ## Phase 1 — Go server skeleton + build plumbing
 
-- [ ] `go.mod` (module) + `cmd/server/main.go` with net/http *ServeMux
-- [ ] Serve `GET /assets/fonts/` (static) and `GET /api/fonts` (manifest.json)
-- [ ] SPA handler with go:embed of `web/dist` (graceful when dist absent in dev)
+- [x] `go.mod` (module) + `cmd/server/main.go` with net/http *ServeMux
+- [x] Serve `GET /assets/fonts/` (static) and `GET /api/fonts` (manifest.json)
+- [x] SPA handler with go:embed of `web/dist` (graceful when dist absent in dev)
 - [ ] Makefile targets: `run`, `build`, `build-web`, `test`
 - [ ] Verify `curl /api/fonts | jq .count` == 817
 

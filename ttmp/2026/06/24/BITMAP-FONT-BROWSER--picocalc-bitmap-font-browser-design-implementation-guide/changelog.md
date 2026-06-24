@@ -18,3 +18,12 @@ Downloaded 817 font sheets, generated manifest, wrote intern design & implementa
 
 Validated docs (doctor clean) and uploaded guide+diary bundle to reMarkable /ai/2026/06/24/BITMAP-FONT-BROWSER (commit pending)
 
+
+## 2026-06-24
+
+Phase 1: Go server skeleton (routes, embed SPA, manifest loader+test) (commit 380347d)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/cmd/server/main.go — server
+

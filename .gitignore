@@ -6,6 +6,8 @@
 web/node_modules/
 web/dist/
 web/.vite/
+web/.npmrc
+/.pnpm-store/
 
 # Embedded SPA build artifacts (placeholder index.html is tracked; build output is not)
 internal/spa/dist/*

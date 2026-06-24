@@ -234,3 +234,63 @@ is served as `image/png`, and `/` returns the placeholder. This closes Phase 1.
 ### Technical details
 - Routes use Go 1.22 method patterns (`GET /api/fonts`, `GET /assets/fonts/`).
 - Verified: `Content-Type: image/png` for `/assets/fonts/16X16-F1.png` (1548 bytes); manifest `fonts[0].name == "08X08-F1"`.
+
+## Step 4: Phase 2 — Vite + React + Redux scaffold
+
+Scaffolded the frontend per guide §11/§7. Created a Vite + React + TypeScript app
+under `web/` with a Redux Toolkit store split into five slices — `fonts`
+(manifest + selection + async load), `slicing` (per-font overrides, localStorage
+hydrate/write-through), `canvas` (size presets, default 320×320, zoom), `text`
+(value + presets), and `theme` (fg/bg with phosphor presets). The app shell
+(`App.tsx`) loads the catalog from `/api/fonts` on boot and lays out the three
+panes; pane contents come in later phases. I also added `core/types.ts` now
+because it is the shared contract every slice and (soon) the renderer import.
+
+I verified the whole chain: `pnpm typecheck` and `pnpm build` are clean, and the
+built SPA, when embedded into the Go binary, is served at `/` with its hashed JS
+asset reachable (`text/javascript`, 200) while `/api/fonts` still returns 817.
+This proves the dev/prod integration story end-to-end.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Build Phase 2 (frontend scaffold + store) and verify it integrates with the Phase 1 Go server.
+
+**Inferred user intent:** A runnable app skeleton with the state model in place, ready for rendering features.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `web/` Vite project: `package.json`, `tsconfig.json`, `vite.config.ts` (dev proxy `/api`+`/assets` → `:8080`; Vitest jsdom), `index.html`, `main.tsx`.
+- Redux store (`store/index.ts`) + slices: `fontsSlice` (thunk `loadManifest`), `slicingSlice`, `canvasSlice`, `textSlice`, `themeSlice`; typed `hooks.ts`.
+- `core/types.ts` (FontDescriptor, Manifest, SlicingConfig, GlyphSet, RGB, RenderRequest); `data/presets.ts`.
+- `App.tsx` 3-pane shell; loads manifest on mount, shows status/count/selection.
+- `pnpm typecheck` clean; `pnpm build` clean (45 modules, 175 kB JS).
+- Integration: copied `web/dist` → `internal/spa/dist`, `go build`, served real SPA + assets; restored placeholder before committing.
+
+### Why
+- A single Redux store makes the preview a pure function of state (deterministic, firmware-like). Slices map 1:1 to the UI control groups.
+
+### What didn't work
+- `pnpm install` failed with `ERR_PNPM_EROFS … read-only file system`: the global `store-dir` pointed at another workspace's `.pnpm-store` on a read-only mount. Setting `store-dir=/home/manuel/.pnpm-store` also failed — `/home/manuel/` is read-only in this sandbox; only the project dir and `/tmp` are writable. Fixed by pointing `web/.npmrc` `store-dir` at an in-project path (`<repo>/.pnpm-store`, gitignored).
+- pnpm 10 skipped esbuild's build script ("Ignored build scripts: esbuild"); Vite needs it. Fixed by adding `pnpm.onlyBuiltDependencies: ["esbuild"]` to `package.json` and reinstalling.
+- A first integration check showed the placeholder served instead of the built index — a stale test binary; a clean `go build` then served the real SPA correctly.
+
+### What was tricky to build
+- The embed/build artifact boundary: `make build-web` overwrites `internal/spa/dist/`, but we must NOT commit hashed build output. Resolution: commit only the placeholder `index.html`; `.gitignore` ignores `internal/spa/dist/*` except that file, and I `git checkout` it + delete `assets/` after integration tests.
+
+### What warrants a second pair of eyes
+- `web/.npmrc` `store-dir` is machine/sandbox-specific (gitignored). On a normal machine, the default global store works; document this in the web README later.
+
+### What should be done in the future
+- Phase 3: implement `core/heuristics.ts`, `core/fontLoader.ts`, `core/renderer.ts` + Vitest unit tests (the portable heart).
+
+### Code review instructions
+- Start at `web/src/store/index.ts` (store + persistence) and `web/src/store/fontsSlice.ts` (async load).
+- Validate: `cd web && pnpm install && pnpm typecheck && pnpm build`.
+- Integration: `make build-web && make build && ./bfb` then open `/` — SPA loads and shows the font count.
+
+### Technical details
+- Versions: React 18.3, @reduxjs/toolkit 2.x, react-redux 9.3, Vite 6.4, TypeScript 5.9, Vitest 2.1.
+- Default selection picks the first sheet whose `cellSource !== "unknown"` so the preview opens on a renderable font.
