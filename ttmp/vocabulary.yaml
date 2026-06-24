@@ -5,6 +5,14 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: bitmap-fonts
+      description: Bitmap/pixel font rendering and glyph sheets
+    - slug: picocalc
+      description: PicoCalc handheld target device & firmware
+    - slug: frontend
+      description: React/Vite/Redux frontend
+    - slug: rendering
+      description: Pixel-perfect blit/rendering algorithms
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
