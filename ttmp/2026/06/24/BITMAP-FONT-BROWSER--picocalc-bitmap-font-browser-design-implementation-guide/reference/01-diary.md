@@ -25,6 +25,8 @@ RelatedFiles:
       Note: Phase 6 searchable font list
     - Path: web/src/components/PreviewCanvas.tsx
       Note: Phase 4 preview pipeline
+    - Path: web/src/components/SlicerEditor.tsx
+      Note: Phase 7 editable slicer + overlay
     - Path: web/src/core/fontLoader.ts
       Note: Phase 3 sheet->GlyphSet slicer
     - Path: web/src/core/renderer.ts
@@ -42,6 +44,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: Record what was done, why, what worked/failed, and how to continue.
 WhenToUse: Read before resuming work on BITMAP-FONT-BROWSER.
 ---
+
 
 
 

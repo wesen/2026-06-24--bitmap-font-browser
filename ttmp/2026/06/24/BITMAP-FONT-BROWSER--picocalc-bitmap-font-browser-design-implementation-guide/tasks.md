@@ -43,8 +43,8 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 
 ## Phase 5 — Controls + presets + dimensions
 
-- [ ] Canvas size dropdown (default 320×320) + custom W×H; zoom
-- [ ] fg/bg color controls; live text input
+- [x] Canvas size dropdown (default 320×320) + custom W×H; zoom
+- [x] fg/bg color controls; live text input
 - [ ] presets.ts sample texts + preset picker
 
 ## Phase 6 — FontList with dimension badges

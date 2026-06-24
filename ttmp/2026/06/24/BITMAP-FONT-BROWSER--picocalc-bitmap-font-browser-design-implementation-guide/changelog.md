@@ -72,3 +72,12 @@ Phase 6: FontList with dimension badges (commit 9e7d0c2)
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/components/FontList.tsx — font list
 
+
+## 2026-06-24
+
+Phase 7: SlicerEditor + localStorage persistence (commit 8b78c08)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/components/SlicerEditor.tsx — slicer editor
+
