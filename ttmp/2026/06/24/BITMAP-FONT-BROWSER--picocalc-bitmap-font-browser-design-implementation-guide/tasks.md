@@ -18,14 +18,14 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 - [x] `go.mod` (module) + `cmd/server/main.go` with net/http *ServeMux
 - [x] Serve `GET /assets/fonts/` (static) and `GET /api/fonts` (manifest.json)
 - [x] SPA handler with go:embed of `web/dist` (graceful when dist absent in dev)
-- [ ] Makefile targets: `run`, `build`, `build-web`, `test`
-- [ ] Verify `curl /api/fonts | jq .count` == 817
+- [x] Makefile targets: `run`, `build`, `build-web`, `test`
+- [x] Verify `curl /api/fonts | jq .count` == 817
 
 ## Phase 2 — Vite + React + Redux scaffold
 
-- [ ] `web/` Vite + React + TS project; dev proxy to Go `:8080`
-- [ ] Redux Toolkit store + slices: fonts, slicing, canvas, text, theme
-- [ ] `App.tsx` 3-pane layout; load manifest into fontsSlice on boot
+- [x] `web/` Vite + React + TS project; dev proxy to Go `:8080`
+- [x] Redux Toolkit store + slices: fonts, slicing, canvas, text, theme
+- [x] `App.tsx` 3-pane layout; load manifest into fontsSlice on boot
 
 ## Phase 3 — Core portable modules (+ unit tests)
 

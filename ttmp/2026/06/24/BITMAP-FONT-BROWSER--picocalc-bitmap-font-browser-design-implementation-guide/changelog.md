@@ -36,3 +36,12 @@ Phase 2: web scaffold (Vite+React+Redux store/slices, app shell, core types); in
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/store/index.ts — store
 
+
+## 2026-06-24
+
+Phase 3: portable core modules + 21 unit tests (commit 09cd6e2)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/core/renderer.ts — blit
+
