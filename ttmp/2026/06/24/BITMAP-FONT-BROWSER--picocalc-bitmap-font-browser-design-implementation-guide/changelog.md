@@ -13,3 +13,8 @@ Downloaded 817 font sheets, generated manifest, wrote intern design & implementa
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/assets/fonts/manifest.json — Generated catalog
 
+
+## 2026-06-24
+
+Validated docs (doctor clean) and uploaded guide+diary bundle to reMarkable /ai/2026/06/24/BITMAP-FONT-BROWSER (commit pending)
+

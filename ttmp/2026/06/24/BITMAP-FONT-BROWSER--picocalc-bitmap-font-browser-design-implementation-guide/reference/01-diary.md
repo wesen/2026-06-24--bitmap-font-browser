@@ -108,3 +108,63 @@ Follow-up (verbatim): "Now in the docmgr ticket, Create a detailed analysis / de
 ### Technical details
 - Sheet width histogram (top): 320→701, 640→7, 856→7, 352→7, 336→5. Most non-320 sheets are the decorative `font-pack` entries.
 - Confirmed ASCII ordering from `16X16-F1`: cell 0 = space, cell 3 = `#`, with `$ % &` blank; letters begin around the `@`/`A` region two rows down.
+
+## Step 2: Author the intern guide, validate, deliver to reMarkable
+
+Wrote the comprehensive intern design & implementation guide and delivered the
+package. The guide covers the device/problem framing, a measured "anatomy of a
+font sheet" section, the full system architecture (ASCII diagrams), the shared
+data model (TS + Go), the slicer heuristics + editable/persisted config, the
+pixel-perfect blit pseudocode (the firmware-portable core), the React/Redux
+frontend, the Go API reference, five decision records, a phased file-level plan,
+testing strategy, and firmware-portability notes. Then ran `docmgr doctor`
+(clean) and bundled the guide + diary to reMarkable.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1 follow-up)
+
+**Assistant interpretation:** Produce the actual long-form intern guide, store it
+in the ticket, validate docmgr hygiene, and upload to reMarkable.
+
+**Inferred user intent:** A finished, navigable onboarding deliverable on paper.
+
+**Commit (code):** 8c5f972 — "Add intern design & implementation guide + diary Step 1"
+
+### What I did
+- Wrote `design-doc/01-...intern-design-implementation-guide.md` (19 sections).
+- Related files to the design doc and diary; updated changelog; checked tasks 1–5.
+- `docmgr doctor --ticket BITMAP-FONT-BROWSER` → all checks passed.
+- `remarquee upload bundle <guide> <diary> --name "BITMAP-FONT-BROWSER Intern Design Guide" --remote-dir /ai/2026/06/24/BITMAP-FONT-BROWSER --toc-depth 2` → `OK: uploaded`.
+
+### Why
+- The guide is the requested deliverable; reMarkable is the user's read surface.
+
+### What worked
+- Single bundle upload produced one ToC'd PDF; doctor passed first try.
+
+### What didn't work
+- N/A.
+
+### What I learned
+- docmgr's linter rewrote both docs' frontmatter (RelatedFiles expanded to
+  Path/Note objects, `LastUpdated` reset) on `doc relate` — expected, harmless.
+
+### What was tricky to build
+- Keeping the blit pseudocode genuinely portable (integer-only, single
+  `setPixel`) while still readable as a spec — resolved by isolating all
+  platform specifics to `setPixel` and the framebuffer index math.
+
+### What warrants a second pair of eyes
+- The charset assumption (ASCII-from-`0x20`) and threshold-on-palette handling
+  (see guide §17) before we commit firmware to them.
+
+### What should be done in the future
+- Scaffold the app (Go server → `core/` modules + tests → UI) per guide §13.
+
+### Code review instructions
+- Read the guide top-to-bottom; start at §4 (asset anatomy) and §10 (blit).
+- Validate: `docmgr doctor --ticket BITMAP-FONT-BROWSER` is clean.
+
+### Technical details
+- reMarkable path: `/ai/2026/06/24/BITMAP-FONT-BROWSER/BITMAP-FONT-BROWSER Intern Design Guide.pdf`.
