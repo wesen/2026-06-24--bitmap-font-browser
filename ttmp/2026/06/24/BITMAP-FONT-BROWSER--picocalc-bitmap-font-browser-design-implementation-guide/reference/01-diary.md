@@ -366,3 +366,75 @@ typecheck` (which includes the test files) is clean.
 ### Technical details
 - Bit index for glyph `g`, pixel `(x,y)`: `g*cellW*cellH + y*cellW + x`; byte `>>3`, bit `&7`.
 - `gridFor(8×8, 320,320, 1) = 40×40`; `(16×16,320,320,1) = 20×20` — the cell→grid mapping surfaced in the UI.
+
+## Step 6: Phase 4 — PreviewCanvas, plus a real-sheet bug fix found by eyeballing output
+
+Wired the rendering pipeline end-to-end and, in doing so, caught and fixed a real
+binarization bug. `PreviewCanvas` loads the selected sheet PNG → `ImageData`
+(`core/imageLoad.ts`), re-slices to a `GlyphSet` via a memoized selector
+(`store/selectors.ts` resolves override ?? heuristic), renders with `renderText`
+into a canvas `ImageData`, and `putImageData`s it — with `image-rendering:
+pixelated` and an integer display scale so it stays crisp. A header line shows the
+font name, cell size, canvas size, zoom, and the derived grid.
+
+Because the sandbox can't run a browser (Chrome dies on the read-only profile/GPU),
+I built an **offline renderer** (`web/tools/render-sample.mts`) that reuses the
+*exact* portable core to render text in a real font to a PNG. This is both a
+verification tool and the seed of the firmware-preview path. Rendering `16X16-F1`
+looked right; rendering `08X08-F1` came out **completely blank** — a genuine bug.
+
+The cause: `08X08-F1` draws glyphs in saturated red `(240,0,0)`, whose Rec.601
+luma is only ~72, so the `luminance >= 128` threshold classified every ink pixel
+as "off". I replaced luminance thresholding with **distance from the detected
+background color** (background = most common opaque color; a pixel is ink if any
+channel differs by `>= threshold`). This handles white-on-black, black-on-white,
+and colored ink uniformly. After the fix `08X08-F1` renders cleanly. I added a
+regression unit test and updated the design guide (§10.5 + the §17 risk, now
+marked resolved).
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Implement Phase 4 (PreviewCanvas) and verify it renders real fonts.
+
+**Inferred user intent:** A working visual preview that faithfully shows fonts as the device would.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `core/imageLoad.ts` (PNG → ImageData), `store/selectors.ts` (selected font + effective slicing), `components/PreviewCanvas.tsx`; wired into `App.tsx`.
+- `web/tools/render-sample.mts` offline renderer + `pnpm render-sample` script + `make render-sample`; added `esbuild` as a dev dep.
+- Rendered `16X16-F1` and `08X08-F1` to PNGs under the ticket `various/`.
+- Diagnosed the blank red font; switched `fontLoader` to background-distance binarization (`backgroundColor` + `inkDistance`).
+- Added a colored-ink regression test; suite now 26 tests, all green; `pnpm typecheck` clean.
+- Updated the design guide §10.5 pseudocode and §17 risk.
+
+### Why
+- A faithful preview is the whole point; verifying on real sheets (not just synthetic) is what surfaced the polarity/luma problem.
+
+### What worked
+- The offline renderer reuses the real core, so the bug it exposed was a *real* bug, not a test artifact. Visual check >> green unit tests here.
+
+### What didn't work
+- Browser verification via Playwright/Chrome: the sandbox is read-only for Chrome's profile/crash dirs and has no GPU, so it crashes on launch (`viz_main_impl … Exiting GPU process`, `crashpad … Read-only file system`). Worked around with the offline PNG renderer.
+- First blank render of `08X08-F1` (the bug above). Confirmed via a pixel histogram: top ink colors `(240,0,0)`,`(144,0,0)`,`(64,0,0)`, all luma < 128.
+- `pnpm exec esbuild` failed until `esbuild` was added as a *direct* devDependency; and `pnpm render-sample -- "multi\nline"` mangles newline args (use `node /tmp/bfb-render-sample.mjs …` directly, as `make render-sample` does).
+
+### What was tricky to build
+- Binarization polarity: luminance is the obvious metric but wrong for saturated ink. The fix required deciding what "background" means; "most common opaque color" is robust for these sheets (space cell + gutters dominate) but would fail on a mostly-ink sheet — documented, with `invert` as the escape hatch.
+
+### What warrants a second pair of eyes
+- `backgroundColor` scans the whole sheet each slice (O(pixels)); fine at load time, but confirm it's never called per-frame. The render effect depends only on `glyphs` (re-sliced) so it is not.
+- The firmware baker must use the same background-distance rule (or bake from these GlyphSets directly) to stay byte-identical.
+
+### What should be done in the future
+- Phase 5: Controls (canvas-size dropdown, zoom, fg/bg, presets, live text) so the preview is interactive, not just default-driven.
+
+### Code review instructions
+- Start at `web/src/components/PreviewCanvas.tsx` and `web/src/core/fontLoader.ts` (`backgroundColor`/`inkDistance`).
+- Validate: `cd web && pnpm test --run` (26) and `make render-sample ARGS="assets/fonts/08X08-F1.png 'ABC 123' /tmp/o.png 3"`.
+
+### Technical details
+- Pixel histogram `08X08-F1`: `(0,0,0)`×3011 (bg), `(64,0,0)`×899, `(240,0,0)`×737, `(144,0,0)`×473 — zero pixels with luma ≥ 128.
+- Sample artifacts: `various/sample-16X16-F1.png`, `various/sample-08X08-F1.png` (green-phosphor, zoom 2–3).

@@ -549,19 +549,28 @@ loadGlyphSet(image, cfg):     # image = decoded ImageData of the PNG sheet
     capacity = cols * floor(image.h / cfg.cellH)
     bits = packedBitArray(capacity * cfg.cellW * cfg.cellH)
     has  = new Uint8Array(capacity)
+    bg   = backgroundColor(image)      # most common opaque color = background
     for idx in 0 .. capacity-1:
         cx = idx % cols ; cy = floor(idx / cols)
         ox = cfg.offsetX + cx*(cfg.cellW + cfg.gapX)
         oy = cfg.offsetY + cy*(cfg.cellH + cfg.gapY)
         any = false
         for y in 0..cfg.cellH-1: for x in 0..cfg.cellW-1:
-            lum = luminance(image, ox+x, oy+y)
-            on  = (lum >= cfg.threshold) XOR cfg.invert
+            dist = maxChannelDistance(image, ox+x, oy+y, bg)   # |px - bg|, per channel, max
+            on   = (dist >= cfg.threshold) XOR cfg.invert
             if on: setBit(bits, idx*..., 1); any = true
         has[idx] = any ? 1 : 0
     return { cellW:cfg.cellW, cellH:cfg.cellH, firstCodepoint:cfg.firstCodepoint,
              count:capacity, bits, has }
 ```
+
+> **Why distance-from-background, not a luminance threshold?** Ink can be a
+> saturated, *low-luminance* color. In the real collection, `08X08-F1` draws its
+> glyphs in pure red `(240,0,0)`, whose luma is only ~72 — a `lum >= 128`
+> threshold would discard the entire font and render blank. Detecting the
+> background as the most common color and marking any pixel that differs from it
+> by `>= threshold` handles white-on-black, black-on-white, and colored ink
+> uniformly. (Found during Phase 4 visual verification; see the diary.)
 
 This `GlyphSet` (packed 1-bit) is also the natural **on-device font format** — the
 firmware asset-baker can emit exactly this byte layout as a C array.
@@ -766,8 +775,10 @@ The renderer is written so a C port is mechanical:
 - **Non-320 / huge sheets.** ~116 sheets are wider than 320 (up to ~6000px) and
   many `font-pack` entries are decorative banners, not text fonts. v1 should
   surface but de-prioritize these (filter to "looks like a text grid").
-- **Threshold for palette sheets.** Luminance thresholding is naive for palette
-  PNGs with colored inks; may need per-sheet palette-index selection.
+- **Threshold for palette sheets.** *Resolved (Phase 4):* binarization now keys
+  off distance from the detected background color, so colored ink (e.g. red
+  glyphs) is handled. Remaining edge: sheets that are mostly ink (background
+  mis-detected) — mitigated by the `invert` toggle and, later, a background picker.
 - **Committing 6 MB of assets.** Chosen to commit (regenerable via script); revisit
   if the repo should treat them as a fetched cache instead.
 - **Box-drawing/extended glyphs** in presets won't exist in most fonts — fine as a

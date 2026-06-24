@@ -36,7 +36,8 @@ export interface SlicingConfig {
   gapY: number;
   columns: number; // 0 = auto (floor(width / (cellW + gapX)))
   firstCodepoint: number;
-  threshold: number; // 0..255; pixel "on" if luminance >= threshold
+  threshold: number; // 0..255; pixel "on" if its per-channel distance from the
+  // detected background color >= threshold (handles colored ink, both polarities)
   invert: boolean;
 }
 

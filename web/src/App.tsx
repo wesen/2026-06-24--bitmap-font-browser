@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { loadManifest } from "./store/fontsSlice";
+import PreviewCanvas from "./components/PreviewCanvas";
 
 // Phase 2 app shell: 3-pane layout that loads the font catalog on boot. The
 // panes are filled in by later phases (FontList, Controls, PreviewCanvas,
@@ -56,8 +57,12 @@ export default function App() {
         <div style={{ padding: 8, borderBottom: "1px solid #2a2e37", opacity: 0.6, fontSize: 12 }}>
           Controls (Phase 5)
         </div>
-        <div style={{ overflow: "auto", padding: 12, opacity: 0.6, fontSize: 12 }}>
-          PreviewCanvas (Phase 4)
+        <div style={{ overflow: "auto", padding: 12 }}>
+          {status === "ready" ? (
+            <PreviewCanvas />
+          ) : (
+            <span style={{ opacity: 0.6, fontSize: 12 }}>waiting for catalog…</span>
+          )}
         </div>
       </main>
     </div>

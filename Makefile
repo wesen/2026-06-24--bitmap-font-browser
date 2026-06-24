@@ -35,6 +35,10 @@ test-web: ## Run web unit tests (Vitest)
 fmt: ## Format Go code
 	gofmt -w ./cmd ./internal
 
+render-sample: ## Offline-render text in a font to PNG via the portable core (ARGS="<sheet.png> '<text>' <out.png> [zoom]")
+	cd $(WEB) && pnpm exec esbuild tools/render-sample.mts --bundle --platform=node --format=esm --outfile=/tmp/bfb-render-sample.mjs
+	cd $(WEB) && node /tmp/bfb-render-sample.mjs $(ARGS)
+
 manifest: ## Regenerate assets/fonts/manifest.json
 	python3 ttmp/2026/06/24/BITMAP-FONT-BROWSER--*/scripts/02-build-manifest.py
 

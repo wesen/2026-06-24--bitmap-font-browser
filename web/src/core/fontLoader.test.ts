@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { loadGlyphSet, gridDimensions, luminance } from "./fontLoader";
+import { loadGlyphSet, gridDimensions, luminance, backgroundColor } from "./fontLoader";
 import { getBit } from "./bits";
 import { makeImage } from "./testutil";
+import type { ImageDataLike } from "./fontLoader";
 import type { SlicingConfig } from "./types";
 
 const baseCfg: SlicingConfig = {
@@ -74,5 +75,36 @@ describe("loadGlyphSet", () => {
     const gs = loadGlyphSet(img, { ...baseCfg, invert: true });
     expect(gs.has[1]).toBe(1); // previously-empty cell is now fully on
     expect(getBit(gs.bits, 0)).toBe(0); // previously-solid pixel now off
+  });
+});
+
+describe("colored ink (regression for low-luma ink like red)", () => {
+  // Build a 3x3 single-cell sheet: black background, one saturated-red pixel.
+  // Red (240,0,0) has luma ~72, so a luminance threshold would MISS it; the
+  // background-distance model must catch it. (Reproduces the 08X08-F1 bug.)
+  function redOnBlack(): ImageDataLike {
+    const data = new Uint8ClampedArray(3 * 3 * 4);
+    const set = (x: number, y: number, r: number, g: number, b: number) => {
+      const i = (y * 3 + x) * 4;
+      data[i] = r;
+      data[i + 1] = g;
+      data[i + 2] = b;
+      data[i + 3] = 255;
+    };
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) set(x, y, 0, 0, 0);
+    set(1, 1, 240, 0, 0);
+    return { width: 3, height: 3, data };
+  }
+
+  it("detects the background as black", () => {
+    expect(backgroundColor(redOnBlack())).toEqual([0, 0, 0]);
+  });
+
+  it("treats the red pixel as ink despite its low luminance", () => {
+    expect(luminance(redOnBlack(), 1, 1)).toBeLessThan(128); // would fail old model
+    const gs = loadGlyphSet(redOnBlack(), { ...baseCfg, cellW: 3, cellH: 3 });
+    expect(gs.has[0]).toBe(1);
+    expect(getBit(gs.bits, 1 * 3 + 1)).toBe(1); // center pixel on
+    expect(getBit(gs.bits, 0)).toBe(0); // corner stays off
   });
 });
