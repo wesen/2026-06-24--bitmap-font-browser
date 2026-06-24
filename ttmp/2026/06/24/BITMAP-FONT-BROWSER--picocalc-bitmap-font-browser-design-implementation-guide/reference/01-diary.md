@@ -443,3 +443,50 @@ marked resolved).
 ### Technical details
 - Pixel histogram `08X08-F1`: `(0,0,0)`×3011 (bg), `(64,0,0)`×899, `(240,0,0)`×737, `(144,0,0)`×473 — zero pixels with luma ≥ 128.
 - Sample artifacts: `various/sample-16X16-F1.png`, `various/sample-08X08-F1.png` (green-phosphor, zoom 2–3).
+
+## Step 7: Phase 5 — Controls (canvas size, zoom, theme, live text + presets)
+
+Built the `Controls` bar so the preview is fully interactive. It exposes the
+canvas-size dropdown (PicoCalc 320×320 default, other presets, and a Custom W×H),
+an integer zoom, theme controls (four phosphor/terminal preset swatches plus
+native fg/bg color pickers), and a live `textarea` paired with a preset dropdown.
+Every control is a thin dispatcher into the existing slices; because the preview
+is a pure function of store state (Phase 3/4), the canvas updates immediately with
+no extra plumbing. This realizes the "dimensions" and "typing text / presets"
+asks from the original brief.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Implement Phase 5 — the interactive controls.
+
+**Inferred user intent:** Be able to actually drive the preview (size, zoom, colors, text) to get a feel for a font.
+
+**Commit (code):** (this step) — see changelog.
+
+### What I did
+- `components/Controls.tsx`: canvas size + custom W×H, zoom, theme presets + color pickers, preset dropdown + live textarea.
+- Wired `Controls` into `App.tsx`; `pnpm typecheck` + `pnpm build` clean.
+
+### Why
+- The store already modeled every control (Phase 2); Phase 5 is the thin UI over it, keeping the render path unchanged.
+
+### What didn't work
+- N/A (pure wiring; typecheck/build green first try).
+
+### What was tricky to build
+- Minor: bridging HTML `<input type=color>` hex ↔ our `RGB` tuples (`rgbToHex`/`hexToRgb`).
+
+### What warrants a second pair of eyes
+- UX only: the controls are functional but unstyled; visual polish is deferred to Phase 8.
+
+### What should be done in the future
+- Phase 6: `FontList` (searchable, with cell-size + derived-grid badges) so any of the 817 fonts can be selected, not just the default.
+
+### Code review instructions
+- Start at `web/src/components/Controls.tsx`; confirm each control dispatches the right slice action.
+- Validate: `cd web && pnpm build`; run the app (`make build && ./bfb`) and change size/zoom/theme/text.
+
+### Technical details
+- Custom size selects `sizeId="custom"` and shows W×H inputs (clamped ≥1 in the slice).
