@@ -45,17 +45,17 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 
 - [x] Canvas size dropdown (default 320×320) + custom W×H; zoom
 - [x] fg/bg color controls; live text input
-- [ ] presets.ts sample texts + preset picker
+- [x] presets.ts sample texts + preset picker
 
 ## Phase 6 — FontList with dimension badges
 
-- [ ] Searchable list; row shows name + cell size + derived grid label
-- [ ] Select font → drives preview
+- [x] Searchable list; row shows name + cell size + derived grid label
+- [x] Select font → drives preview
 
 ## Phase 7 — SlicerEditor + persistence
 
-- [ ] Grid overlay on raw sheet; numeric controls + invert
-- [ ] localStorage override hydration/write-through (bfb.slicing.<name>)
+- [x] Grid overlay on raw sheet; numeric controls + invert
+- [x] localStorage override hydration/write-through (bfb.slicing.<name>)
 
 ## Phase 8 — Polish & later features (backlog)
 
