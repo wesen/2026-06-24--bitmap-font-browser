@@ -51,13 +51,17 @@ describe("selectEffectiveSlicing", () => {
     firstCodepoint: 32,
   };
 
-  function stateWith(byName: Record<string, SlicingConfig>): RootState {
+  function stateWith(
+    byName: Record<string, SlicingConfig>,
+    overrides: Record<string, Partial<SlicingConfig>> = {},
+  ): RootState {
     return {
       fonts: { manifest: [font], selected: "16X16-F1", query: "", status: "ready", error: null },
       slicing: { byName },
+      overrides: { byName: overrides, status: "ready" },
       canvas: { sizeId: "320", w: 320, h: 320, zoom: 1 },
       text: { value: "", presetId: "custom" },
-      theme: { fg: [0, 0, 0], bg: [0, 0, 0] },
+      theme: { fg: [0, 0, 0], bg: [0, 0, 0], preserveColors: true },
     } as RootState;
   }
 
@@ -67,8 +71,22 @@ describe("selectEffectiveSlicing", () => {
     expect(eff?.threshold).toBe(128);
   });
 
-  it("returns the override when present", () => {
+  it("returns the user override when present (highest precedence)", () => {
     const eff = selectEffectiveSlicing(stateWith({ "16X16-F1": { ...cfg, threshold: 200 } }));
+    expect(eff?.threshold).toBe(200);
+  });
+
+  it("merges a shipped overrides.json entry over the heuristic", () => {
+    const eff = selectEffectiveSlicing(stateWith({}, { "16X16-F1": { charset: "AB", threshold: 99 } }));
+    expect(eff?.charset).toBe("AB"); // from overrides.json
+    expect(eff?.threshold).toBe(99); // from overrides.json
+    expect(eff?.cellW).toBe(16); // from heuristic (not in override)
+  });
+
+  it("user override beats overrides.json", () => {
+    const eff = selectEffectiveSlicing(
+      stateWith({ "16X16-F1": { ...cfg, threshold: 200 } }, { "16X16-F1": { threshold: 99 } }),
+    );
     expect(eff?.threshold).toBe(200);
   });
 });

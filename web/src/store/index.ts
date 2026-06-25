@@ -4,9 +4,10 @@ import slicing, { STORAGE_PREFIX_EXPORT } from "./slicingSlice";
 import canvas from "./canvasSlice";
 import text from "./textSlice";
 import theme from "./themeSlice";
+import overrides from "./overridesSlice";
 
 export const store = configureStore({
-  reducer: { fonts, slicing, canvas, text, theme },
+  reducer: { fonts, slicing, canvas, text, theme, overrides },
 });
 
 // Write slicing overrides through to localStorage whenever they change.

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { loadManifest } from "./store/fontsSlice";
+import { loadOverrides } from "./store/overridesSlice";
 import PreviewCanvas from "./components/PreviewCanvas";
 import Controls from "./components/Controls";
 import FontList from "./components/FontList";
@@ -18,6 +19,7 @@ export default function App() {
 
   useEffect(() => {
     dispatch(loadManifest());
+    dispatch(loadOverrides());
   }, [dispatch]);
 
   return (

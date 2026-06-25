@@ -145,24 +145,52 @@ export default function SlicerEditor() {
             />
           </label>
         </div>
-        <div
-          style={{
-            overflow: "auto",
-            maxWidth: 640,
-            maxHeight: 320,
-            border: "1px solid #2a2e37",
-            background: "#000",
-          }}
-        >
-          <canvas
-            ref={canvasRef}
-            style={{
-              imageRendering: "pixelated",
-              width: (img ? img.width : 0) * scale,
-              height: (img ? img.height : 0) * scale,
-              display: "block",
-            }}
-          />
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div>
+            <div style={{ fontSize: 10, opacity: 0.55, marginBottom: 2 }}>original</div>
+            <div
+              style={{
+                overflow: "auto",
+                maxWidth: 640,
+                maxHeight: 200,
+                border: "1px solid #2a2e37",
+                background: "#000",
+              }}
+            >
+              <img
+                src={`/assets/fonts/${font.path}`}
+                alt={font.name}
+                style={{
+                  imageRendering: "pixelated",
+                  width: (img ? img.width : font.width) * scale,
+                  height: (img ? img.height : font.height) * scale,
+                  display: "block",
+                }}
+              />
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, opacity: 0.55, marginBottom: 2 }}>with slicing grid</div>
+            <div
+              style={{
+                overflow: "auto",
+                maxWidth: 640,
+                maxHeight: 200,
+                border: "1px solid #2a2e37",
+                background: "#000",
+              }}
+            >
+              <canvas
+                ref={canvasRef}
+                style={{
+                  imageRendering: "pixelated",
+                  width: (img ? img.width : 0) * scale,
+                  height: (img ? img.height : 0) * scale,
+                  display: "block",
+                }}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </details>
