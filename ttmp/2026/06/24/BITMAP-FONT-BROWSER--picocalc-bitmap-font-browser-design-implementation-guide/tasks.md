@@ -62,6 +62,6 @@ committable unit with a diary entry. See the design guide §13 for rationale.
 - [ ] Multi-font comparison view
 - [ ] Character-map / glyph inspector
 - [ ] Theme presets (amber/green/mono); export (PNG / C header)
-- [ ] Phase 9a: overrides.json infra (Go serve + frontend merge precedence)
-- [ ] Phase 9b: deterministic cell detection + auto-detect button
-- [ ] Phase 9c: vision verifier pipeline (detect -> @all+source -> pinocchio -> overrides.json)
+- [x] Phase 9a: overrides.json infra (Go serve + frontend merge precedence)
+- [x] Phase 9b: deterministic cell detection + auto-detect button
+- [x] Phase 9c: vision verifier pipeline (detect -> @all+source -> pinocchio -> overrides.json)
