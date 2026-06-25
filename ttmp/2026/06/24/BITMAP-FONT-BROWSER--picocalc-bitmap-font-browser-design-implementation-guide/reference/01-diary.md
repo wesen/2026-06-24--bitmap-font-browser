@@ -13,6 +13,8 @@ Owners: []
 RelatedFiles:
     - Path: assets/fonts/manifest.json
       Note: Manifest produced in Step 1
+    - Path: assets/fonts/overrides.json
+      Note: Per-font overrides (vision-verified)
     - Path: cmd/server/main.go
       Note: Phase 1 server (routes + SPA fallback)
     - Path: internal/manifest/manifest.go
@@ -27,6 +29,8 @@ RelatedFiles:
       Note: Phase 4 preview pipeline
     - Path: web/src/components/SlicerEditor.tsx
       Note: Phase 7 editable slicer + overlay
+    - Path: web/src/core/detect.ts
+      Note: Deterministic cell detection (β
     - Path: web/src/core/fontLoader.ts
       Note: Phase 3 sheet->GlyphSet slicer
     - Path: web/src/core/renderer.ts
@@ -37,6 +41,8 @@ RelatedFiles:
       Note: Shared core contracts
     - Path: web/src/store/index.ts
       Note: Phase 2 Redux store + localStorage persistence
+    - Path: web/tools/analyze-fonts.mts
+      Note: Vision verifier pipeline (Phase 9c)
     - Path: web/tools/render-sample.mts
       Note: |-
         Offline renderer (verification + firmware seed)
@@ -48,6 +54,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: Record what was done, why, what worked/failed, and how to continue.
 WhenToUse: Read before resuming work on BITMAP-FONT-BROWSER.
 ---
+
 
 
 
@@ -672,3 +679,65 @@ models.
 ### Technical details
 - Evidence images committed under the ticket `various/`: `diag-16X16-F1-grid.png` (correct slicing overlay), `diag-DUKEFONT-sheet.png` (custom 'A'-first layout), `sample-lowercase-color.png` / `-mask.png`.
 - Vision tool: `pinocchio code professional --images <files> "<prompt>"` (confirmed `--images` flag).
+
+## Step 11: Phase 9 — per-font overrides, deterministic detection (β), and the vision verifier pipeline
+
+Built the infrastructure to determine and persist per-font settings at scale,
+plus showed the original sheet image in the editor (a small UX ask). Three parts:
+(9a) `overrides.json` shipped with the assets, merged under user edits and over
+the heuristic; (9b) a best-effort deterministic cell detector; (9c) a vision
+pipeline that *verifies* our slicing/charset hypothesis rather than transcribing.
+
+The headline result: **vision as a comparator works** where vision as a
+transcriber failed. Feeding the model a stacked [source | our-render] image and
+asking "do these match? standard or custom?" gave correct, confident verdicts on
+clean fonts (16X16-F1 and 023_16: match=true, 0.92 → `verified`) and a flagged
+low-confidence miss on the hardest case (08X08-F1: 0.42 → `needs-review`). That
+is exactly the human-in-the-loop behavior we want.
+
+### Prompt Context
+
+**User prompt (verbatim):** "yes" (to: build out the vision verifier pipeline + overrides.json) — earlier in the thread: "show the original image (without grid) in the UI as well".
+
+**Assistant interpretation:** Implement deterministic detection + `@all` render + vision classification + `overrides.json` persistence, and add the raw sheet image to the SlicerEditor.
+
+**Inferred user intent:** A trustworthy, scalable way to discover and store correct per-font slicing/charset, and a clearer slicing UI.
+
+**Commits (code):** 723d1a6 (9a), f2f778f (9b), 2953dbb (9c).
+
+### What I did
+- 9a: `overridesSlice` loads `assets/fonts/overrides.json` (404-tolerant); `selectEffectiveSlicing` precedence = user > overrides.json(partial) > heuristic; SlicerEditor shows the original sheet next to the grid overlay; merge unit tests.
+- 9b: `core/detect.ts` (ink projections + autocorrelation-at-divisors, square bias) + tests; "auto-detect (β)" button.
+- 9c: `web/tools/analyze-fonts.mts` — render `@all` (raw-cell blit) under the manifest cell hypothesis, stack under the source, `pinocchio` compare→JSON, gate on match+ascii+conf≥0.7, write `overrides.json` + `various/font-analysis-report.md`. `make analyze-fonts`.
+
+### Why
+- Determining 817 fonts by hand is infeasible; vision *verification* (cheap, reliable yes/no/label) plus confidence-gating turns it into a triage: auto-verify the clean majority, queue the rest for the editor.
+
+### What worked
+- The comparator framing: 16X16-F1 and 023_16 verified at 0.92. Confidence is meaningful and separates verified (0.92) from needs-review (0.42).
+- Showing the original image in the editor makes the live grid overlay genuinely useful for manual fixes.
+
+### What didn't work
+- **Deterministic detection is unreliable on real fonts.** Autocorrelation of the projections is dominated by intra-glyph structure: for 16X16-F1 the *true* height-16 score is ~0.03 while period-4 is 0.53; width ties across 8/16/32. So `detectGrid` is shipped as β only (square-biased starting guess; user verifies via overlay). The manifest's filename/divisor heuristic remains the best automated cell guess.
+- 08X08-F1 vision false-negative (0.42): the 8px glyphs are too small for the model to confirm a match; correctly flagged rather than mis-verified.
+
+### What was tricky to build
+- **The verifier was testing the wrong thing.** My first `@all` went through `renderText`, whose lowercase→uppercase fallback substituted `A..O` glyphs into the blank `a..o` cells of an uppercase-only font — so the bottom row showed spurious letters and vision (correctly) reported a mismatch. Fix: render `@all` by re-blitting raw cell indices (`blitGlyphColor` over `0..count-1`), so it faithfully reproduces the sheet. Lesson: a verification render must bypass display-time fallbacks.
+- Parsing the model output: it interleaves "thinking" with the answer; I extract the last line that is a parseable JSON object (with a non-greedy brace fallback).
+
+### What warrants a second pair of eyes
+- Threshold for dim anti-aliased ink: 08X08-F1 has `(64,0,0)` edge pixels that the default threshold 128 drops, thinning strokes slightly vs source. A per-font lower threshold (or storing it in overrides) would tighten the match. Candidate follow-up.
+- `detectGrid` should probably not auto-apply for fonts the manifest already resolved; consider gating the β button to `cellSource==="unknown"`.
+
+### What should be done in the future
+- Batch-run `analyze-fonts` over all 817 (rate-limited), commit the resulting `overrides.json`; triage the `needs-review` queue in the editor. For `unknown`-cell fonts, a stronger detector (gutter detection / template-match vs a reference TTF) is needed before vision can verify them.
+
+### Code review instructions
+- Start at `web/tools/analyze-fonts.mts` (pipeline) and `web/src/store/selectors.ts` (merge precedence).
+- Reproduce: `make analyze-fonts ARGS="16X16-F1 023_16 08X08-F1"` → inspect `assets/fonts/overrides.json` + `various/font-analysis-report.md`.
+- Tests: `cd web && pnpm test --run` (45).
+
+### Technical details
+- overrides.json precedence keys merged: only `SlicingConfig` fields (`status`/`note` are metadata, ignored by `pickSlicing`).
+- Verdict schema: `{match, layout: ascii-from-space|custom, uppercaseOnly, alignment, firstCharGuess, confidence, notes}`.
+- Report: `various/font-analysis-report.md`. Composites in `/tmp/af-*-cmp.png`.

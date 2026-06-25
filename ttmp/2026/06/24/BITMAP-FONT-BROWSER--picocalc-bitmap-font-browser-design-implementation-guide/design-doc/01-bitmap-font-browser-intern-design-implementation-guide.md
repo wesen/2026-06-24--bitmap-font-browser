@@ -781,6 +781,41 @@ The renderer is written so a C port is mechanical:
 
 ---
 
+## 16b. Per-Font Settings at Scale: Detection + Vision Verification
+
+Determining correct slicing/charset for 817 fonts by hand is infeasible, and both
+naive automation paths have known limits (below). The shipped pipeline triages:
+
+```
+manifest cell hypothesis (filename/divisor — reliable ~85%)
+        │
+        ├─ render @all (RAW cell blit) ──┐
+        │                                ▼
+   original sheet ───────────►  stack [source | our render]
+                                         │
+                                  vision COMPARE/CLASSIFY  (pinocchio --images)
+                                         │  {match, layout, uppercaseOnly, confidence, ...}
+                                         ▼
+                     match & ascii-from-space & conf≥0.7 ? ── verified
+                                         else ────────────── needs-review (triage in SlicerEditor)
+                                         ▼
+                          assets/fonts/overrides.json  (merged: user > file > heuristic)
+```
+
+- **Tool:** `web/tools/analyze-fonts.mts` (`make analyze-fonts ARGS="NAME ..."`).
+  Writes `overrides.json` + `various/font-analysis-report.md`.
+- **Why comparison, not transcription:** vision *transcription* hallucinates a
+  canonical codepage (§17). Vision *comparison* ("does our render match the
+  source? standard or custom?") is reliable and confidence-bearing — verified
+  16X16-F1/023_16 at 0.92, flagged 08X08-F1 at 0.42.
+- **Deterministic detection (`core/detect.ts`)** is **β only**: projection
+  autocorrelation is dominated by intra-glyph structure (true height-16 scores
+  ~0.03 vs period-4 at 0.53 on 16X16-F1), so it's a square-biased starting guess
+  the user verifies against the live grid overlay, not a trusted source.
+- **Override precedence** (`selectEffectiveSlicing`): user localStorage edit >
+  shipped `overrides.json` (partial) > heuristic. Fields: any of `SlicingConfig`
+  plus `status`/`note` metadata.
+
 ## 17. Risks & Open Questions
 
 - **Charset assumption.** *Partially resolved.* Inspecting real sheets confirmed

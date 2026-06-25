@@ -90,3 +90,12 @@ Investigation+fixes: lowercase->upper fallback, color-preserving mode, per-font 
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/core/renderer.ts — renderer
 
+
+## 2026-06-24
+
+Phase 9: overrides.json infra + detection(β) + vision verifier pipeline; original image in editor (commits 723d1a6,f2f778f,2953dbb)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/tools/analyze-fonts.mts — pipeline
+
