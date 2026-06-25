@@ -30,13 +30,17 @@ RelatedFiles:
     - Path: web/src/core/fontLoader.ts
       Note: Phase 3 sheet->GlyphSet slicer
     - Path: web/src/core/renderer.ts
-      Note: Phase 3 pixel-perfect blit (firmware reference)
+      Note: |-
+        Phase 3 pixel-perfect blit (firmware reference)
+        lowercase fallback + color blit + charset reverse lookup
     - Path: web/src/core/types.ts
       Note: Shared core contracts
     - Path: web/src/store/index.ts
       Note: Phase 2 Redux store + localStorage persistence
     - Path: web/tools/render-sample.mts
-      Note: Offline renderer (verification + firmware seed)
+      Note: |-
+        Offline renderer (verification + firmware seed)
+        offline diagnostics (@all
 ExternalSources:
     - https://github.com/ianhan/BitmapFonts
 Summary: Chronological investigation/implementation diary for the PicoCalc Bitmap Font Browser ticket.
@@ -44,6 +48,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: Record what was done, why, what worked/failed, and how to continue.
 WhenToUse: Read before resuming work on BITMAP-FONT-BROWSER.
 ---
+
 
 
 
@@ -595,3 +600,75 @@ I added a unit test for the slicing reducers and the effective-slicing selector
 
 ### Technical details
 - Overlay lines drawn at `offset + n*(cell+gap) + 0.5` (half-pixel for crisp 1px lines) in sheet coordinates; canvas is CSS-scaled (`pixelated`) by 1–3× based on sheet width.
+
+## Step 10: Diagnose rendering via images; lowercase fallback, color mode, per-font charset; vision-model reliability finding
+
+The user asked to screenshot a few fonts, look, and figure out what's wrong, and
+to (a) map lowercase→uppercase when lowercase is absent, (b) add a default
+color-preserving render mode, and (c) recognize that the *charset layout differs
+per font* and must be mapped per font — suggesting an external vision model
+(`pinocchio code professional --images`) for large-scale analysis.
+
+Playwright/Chrome can't run in this sandbox (forced `--user-data-dir` under
+read-only `/home/manuel`, no GPU → instant crash), so I diagnosed with the
+offline renderer (the exact `renderer.ts`/`fontLoader.ts` the canvas uses) plus
+ImageMagick upscales and grid overlays, and viewed the PNGs directly. Three
+concrete problems surfaced, all now fixed, plus a sharp finding about vision
+models.
+
+### Prompt Context
+
+**User prompt (verbatim):** "extract screenshots for a few fonts and the font, look at the images and figure out what is wrong (playwright?)" — followed by: "also map lowercase to uppercase if they are not present"; "also add a version that (by default) copies the exact input colors and to the output , not masking"; "also, not all fonts have the same letters in the same spot, that needs to be mapped for each as well. you can use `pinocchio code professional --images a.jpg,b.jpg \"prompt\"` to use an external vision model … cross verify … large scale analysis …"
+
+**Assistant interpretation:** Visually inspect real sheets, fix the lowercase and color-masking issues, add a per-font charset mapping, and evaluate whether a vision model can reliably read sheet layouts for an automated large-scale pipeline.
+
+**Inferred user intent:** Make the preview faithful to each font (case, color, charset), and find a trustworthy way to determine per-font settings across 817 sheets.
+
+**Commit (code):** fa02b95 — "Renderer: lowercase->uppercase fallback, color-preserving mode, per-font charset"
+
+### What I did
+- Added an `@all` mode to the offline renderer (re-renders every glyph in sheet order) and rendered/compared against the source sheets with a blue grid overlay.
+- Inspected `16X16-F1`, `023_16` (font-pack), `08X08-F1`, `DUKEFONT`.
+- **Lowercase fallback** (`resolveGlyphIndex`): absent `a–z` → uppercase.
+- **Color mode**: `loadGlyphSet(.., captureColor)` builds an `rgb` atlas; `blitGlyphColor` + `RenderRequest.colorMode:"source"` copy exact colors; default on in app + offline tool.
+- **Per-font charset**: `SlicingConfig.charset`/`GlyphSet.charset`; `resolveGlyphIndex` does reverse-lookup when present. UI: SlicerEditor charset field; Controls "preserve font colors" toggle.
+- Ran `pinocchio code professional --images` on the sheets (3 prompts) to test vision transcription.
+- 39 tests passing; build clean.
+
+### Why
+- Faithfulness: most sheets are uppercase-only and several are colored; the preview must show that. Charset varies, so a `firstCodepoint`-only model is insufficient.
+
+### What worked
+- The offline renderer + grid overlay is a reliable, browser-free way to verify slicing and rendering. `16X16-F1` and `023_16` confirmed pixel-correct (standard ASCII-from-0x20, uppercase-only). Lowercase+color render verified ("Hello World" → red "HELLO WORLD").
+
+### What didn't work — and the key finding
+- **The vision model hallucinated font layouts**, repeatedly and confidently. On ground-truth `16X16-F1` (which I'd read by eye = 20×3 cells, 16×16, uppercase-only, ends at `Z[`):
+  1. Free-form prompt → claimed **16×6 cells of 32×32 with lowercase a–z** (all wrong; invented lowercase that doesn't exist).
+  2. Grounded prompt (told it 20×3, "don't assume standard, many cells blank") → it **honestly refused**, asking for higher-res per-row crops (good — no hallucination).
+  3. High-res single-row crop of the `H…[` row → read it as **`ABCDEFGHIJKLMNOPQRST`** (imposed the "caps start at A" prior; actual is `HIJKLMNOPQRSTUVWXYZ[`).
+- Conclusion: **open-ended vision transcription of these bitmap glyphs is unreliable** — the model pattern-matches to a canonical codepage instead of reading pixels. For large-scale analysis, vision must be used as a *verifier/classifier*, not a blind reader (see "future").
+
+### What I learned
+- Charset variance is real and significant: `DUKEFONT` starts at **`A`** (26 letters + a little punctuation, no space-first), while `16X16-F1`/`023_16` are standard ASCII-from-`0x20`. So the collection is mostly-standard with a non-trivial custom minority.
+
+### What was tricky to build
+- Color mode without a second data structure churn: I extended `GlyphSet` with an optional `rgb` atlas (same indexing as `bits`), captured only when asked, so the 1-bit firmware path is untouched and color is purely additive.
+- Charset reverse lookup: cache `char→index` per charset string (built once per render) to avoid rebuilding for every glyph.
+
+### What warrants a second pair of eyes
+- The lowercase→uppercase fallback is always on; if any font ever ships distinct lowercase, it already takes precedence (only falls back when lowercase is blank/missing), so this is safe — but worth confirming on a font that has both.
+
+### What should be done in the future (the large-scale vision pipeline)
+- Don't ask vision to transcribe glyphs. Instead:
+  1. **Auto-detect cell size** deterministically (projection profiles / gutter detection), then **render `@all` under that hypothesis**.
+  2. Ask vision a *comparison/classification* question on the rendered-vs-source pair: "do these match glyph-for-glyph? is the layout standard ASCII-from-space, or custom? uppercase-only?" — yes/no/label is far more reliable than transcription.
+  3. For flagged customs, fall back to higher-res per-row crops or template-matching against a reference TTF to recover the charset, then store it in `SlicingConfig.charset`.
+- Add an `assets/fonts/overrides.json` (or extend the manifest) to persist per-font `{cellW,cellH,offset,charset}` once determined, so the work is done once.
+
+### Code review instructions
+- Start at `web/src/core/renderer.ts` (`resolveGlyphIndex`, `blitGlyphColor`) and `web/src/core/fontLoader.ts` (captureColor + charset).
+- Validate: `cd web && pnpm test --run` (39). Visual: `make render-sample ARGS="assets/fonts/08X08-F1.png 'Hello World' /tmp/o.png 3 color"` → uppercase red text.
+
+### Technical details
+- Evidence images committed under the ticket `various/`: `diag-16X16-F1-grid.png` (correct slicing overlay), `diag-DUKEFONT-sheet.png` (custom 'A'-first layout), `sample-lowercase-color.png` / `-mask.png`.
+- Vision tool: `pinocchio code professional --images <files> "<prompt>"` (confirmed `--images` flag).

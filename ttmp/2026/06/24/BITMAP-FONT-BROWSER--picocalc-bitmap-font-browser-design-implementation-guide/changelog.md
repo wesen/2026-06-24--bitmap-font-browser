@@ -81,3 +81,12 @@ Phase 7: SlicerEditor + localStorage persistence (commit 8b78c08)
 
 - /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/components/SlicerEditor.tsx — slicer editor
 
+
+## 2026-06-24
+
+Investigation+fixes: lowercase->upper fallback, color-preserving mode, per-font charset; vision-model unreliable for transcription (commit fa02b95)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-06-24--bitmap-font-browser/web/src/core/renderer.ts — renderer
+

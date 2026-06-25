@@ -783,9 +783,19 @@ The renderer is written so a C port is mechanical:
 
 ## 17. Risks & Open Questions
 
-- **Charset assumption.** We assume ASCII-from-`0x20`. Some demoscene fonts may
-  be uppercase-only or reordered; `firstCodepoint` + manual slicing mitigate, but
-  a per-font charset map may be needed for oddballs.
+- **Charset assumption.** *Partially resolved.* Inspecting real sheets confirmed
+  most are standard ASCII-from-`0x20` but **uppercase-only** (no `a–z`); a minority
+  (e.g. `DUKEFONT`) start at `'A'` with a custom set. Handled by: a lowercase→
+  uppercase render fallback, and an optional per-font `SlicingConfig.charset`
+  (cell→char) with reverse lookup, editable in the SlicerEditor. Open: determining
+  the charset for the custom minority at scale (see vision note below).
+- **Vision-based layout detection (for scale).** Using an LLM vision model to
+  *transcribe* glyphs proved **unreliable** — on a ground-truth sheet it
+  hallucinated a canonical codepage (invented lowercase; read `H…[` as `A…T`;
+  mis-stated the grid). Recommended pipeline instead: detect cell size
+  deterministically, render `@all`, and ask vision only to *classify/compare*
+  (standard vs custom, uppercase-only, does rendered match source?) — verification,
+  not transcription. Persist results to a per-font overrides file.
 - **Non-320 / huge sheets.** ~116 sheets are wider than 320 (up to ~6000px) and
   many `font-pack` entries are decorative banners, not text fonts. v1 should
   surface but de-prioritize these (filter to "looks like a text grid").
