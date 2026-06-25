@@ -39,6 +39,10 @@ render-sample: ## Offline-render text in a font to PNG via the portable core (AR
 	cd $(WEB) && pnpm exec esbuild tools/render-sample.mts --bundle --platform=node --format=esm --outfile=/tmp/bfb-render-sample.mjs
 	cd $(WEB) && node /tmp/bfb-render-sample.mjs $(ARGS)
 
+analyze-fonts: ## Vision-analyze fonts -> overrides.json + report (ARGS="NAME ...")
+	cd $(WEB) && pnpm exec esbuild tools/analyze-fonts.mts --bundle --platform=node --format=esm --outfile=/tmp/analyze-fonts.mjs
+	cd $(WEB) && node /tmp/analyze-fonts.mjs $(ARGS)
+
 manifest: ## Regenerate assets/fonts/manifest.json
 	python3 ttmp/2026/06/24/BITMAP-FONT-BROWSER--*/scripts/02-build-manifest.py
 

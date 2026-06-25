@@ -1,1 +1,14 @@
-{}
+{
+  "08X08-F1": {
+    "status": "needs-review",
+    "note": "[vision] layout=ascii-from-space match=false upper=false firstChar=\" \" conf=0.42 — glyph-by-glyph mismatch; several cells differ; potential missing glyphs and alignment issues"
+  },
+  "16X16-F1": {
+    "status": "verified",
+    "note": "[vision] layout=ascii-from-space match=true upper=true firstChar=\" \" conf=0.92 — IDENTICAL glyphs per-cell; ascii-from-space; uppercase-only"
+  },
+  "023_16": {
+    "status": "verified",
+    "note": "[vision] layout=ascii-from-space match=true upper=true firstChar=\" \" conf=0.92 — identical glyphs per cell; no differences observed"
+  }
+}
