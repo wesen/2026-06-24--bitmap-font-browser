@@ -4,6 +4,7 @@ import { selectSelectedFont, selectEffectiveSlicing } from "../store/selectors";
 import { setSlicing, clearSlicing } from "../store/slicingSlice";
 import { loadImageData } from "../core/imageLoad";
 import { gridDimensions } from "../core/fontLoader";
+import { detectGrid } from "../core/detect";
 import type { SlicingConfig } from "../core/types";
 
 const FIELDS: { key: keyof SlicingConfig; label: string; min: number }[] = [
@@ -114,6 +115,23 @@ export default function SlicerEditor() {
             style={{ fontSize: 11, height: 22 }}
           >
             reset
+          </button>
+          <button
+            onClick={() => {
+              if (!img) return;
+              const d = detectGrid(img);
+              dispatch(
+                setSlicing({
+                  name: font.name,
+                  config: { ...slicing, cellW: d.cellW, cellH: d.cellH, offsetX: 0, offsetY: 0, columns: 0 },
+                }),
+              );
+            }}
+            disabled={!img}
+            title="Rough automatic cell-size guess — verify against the grid overlay and adjust"
+            style={{ fontSize: 11, height: 22 }}
+          >
+            auto-detect (β)
           </button>
           <label
             style={{ fontSize: 11, display: "flex", flexDirection: "column", width: "100%" }}
