@@ -41,11 +41,12 @@ export default function PreviewCanvas() {
     };
   }, [font?.path, font]);
 
-  // Re-slice when the sheet or slicing config changes.
+  // Re-slice when the sheet or slicing config changes. Capture source colors
+  // when color-preserving mode is on.
   const glyphs = useMemo(() => {
     if (!image || !slicing) return null;
-    return loadGlyphSet(image, slicing);
-  }, [image, slicing]);
+    return loadGlyphSet(image, slicing, theme.preserveColors);
+  }, [image, slicing, theme.preserveColors]);
 
   // Render to the canvas whenever inputs change.
   useEffect(() => {
@@ -65,11 +66,12 @@ export default function PreviewCanvas() {
         fg: theme.fg,
         bg: theme.bg,
         wrap: true,
+        colorMode: theme.preserveColors ? "source" : "mask",
       },
       fb,
     );
     ctx.putImageData(out, 0, 0);
-  }, [glyphs, text, canvas.w, canvas.h, canvas.zoom, theme.fg, theme.bg]);
+  }, [glyphs, text, canvas.w, canvas.h, canvas.zoom, theme.fg, theme.bg, theme.preserveColors]);
 
   const grid =
     slicing && font ? gridFor(slicing, canvas.w, canvas.h, canvas.zoom) : null;

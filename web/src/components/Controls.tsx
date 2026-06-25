@@ -5,7 +5,13 @@ import {
   setCustomSize,
   setZoom,
 } from "../store/canvasSlice";
-import { THEME_PRESETS, setFg, setBg, applyThemePreset } from "../store/themeSlice";
+import {
+  THEME_PRESETS,
+  setFg,
+  setBg,
+  applyThemePreset,
+  setPreserveColors,
+} from "../store/themeSlice";
 import { setText, applyPreset } from "../store/textSlice";
 import { PRESETS } from "../data/presets";
 import type { RGB } from "../core/types";
@@ -127,6 +133,16 @@ export default function Controls() {
             title="background"
           />
         </div>
+
+        {/* Color mode */}
+        <label style={{ ...group, borderRight: "none", fontSize: 11, gap: 4 }}>
+          <input
+            type="checkbox"
+            checked={theme.preserveColors}
+            onChange={(e) => dispatch(setPreserveColors(e.target.checked))}
+          />
+          preserve font colors
+        </label>
       </div>
 
       {/* Live text + presets */}

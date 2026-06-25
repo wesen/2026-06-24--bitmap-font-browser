@@ -70,14 +70,23 @@ export function gridDimensions(
   return { cols: Math.max(0, cols), rows: Math.max(0, rows) };
 }
 
-/** Slice + binarize a sheet into an indexed GlyphSet. */
-export function loadGlyphSet(img: ImageDataLike, cfg: SlicingConfig): GlyphSet {
+/**
+ * Slice + binarize a sheet into an indexed GlyphSet. When `captureColor` is set,
+ * also build an `rgb` atlas of the original source colors (for the
+ * color-preserving render mode).
+ */
+export function loadGlyphSet(
+  img: ImageDataLike,
+  cfg: SlicingConfig,
+  captureColor = false,
+): GlyphSet {
   const { cellW, cellH } = cfg;
   const { cols, rows } = gridDimensions(img, cfg);
   const count = cols * rows;
   const bitsPerGlyph = cellW * cellH;
   const bits = new Uint8Array(packedByteLength(count * bitsPerGlyph));
   const has = new Uint8Array(count);
+  const rgb = captureColor ? new Uint8Array(count * bitsPerGlyph * 3) : undefined;
   const bg = backgroundColor(img);
 
   for (let idx = 0; idx < count; idx++) {
@@ -93,10 +102,17 @@ export function loadGlyphSet(img: ImageDataLike, cfg: SlicingConfig): GlyphSet {
         const sx = ox + x;
         const sy = oy + y;
         if (sx < 0 || sy < 0 || sx >= img.width || sy >= img.height) continue;
+        const pixel = base + y * cellW + x;
+        if (rgb) {
+          const si = (sy * img.width + sx) * 4;
+          rgb[pixel * 3] = img.data[si];
+          rgb[pixel * 3 + 1] = img.data[si + 1];
+          rgb[pixel * 3 + 2] = img.data[si + 2];
+        }
         const lit = inkDistance(img, sx, sy, bg) >= cfg.threshold;
         const on = lit !== cfg.invert; // XOR: invert flips on/off
         if (on) {
-          setBit(bits, base + y * cellW + x, 1);
+          setBit(bits, pixel, 1);
           any = true;
         }
       }
@@ -104,5 +120,14 @@ export function loadGlyphSet(img: ImageDataLike, cfg: SlicingConfig): GlyphSet {
     has[idx] = any ? 1 : 0;
   }
 
-  return { cellW, cellH, firstCodepoint: cfg.firstCodepoint, count, bits, has };
+  return {
+    cellW,
+    cellH,
+    firstCodepoint: cfg.firstCodepoint,
+    count,
+    bits,
+    has,
+    rgb,
+    charset: cfg.charset,
+  };
 }

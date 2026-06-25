@@ -6,6 +6,9 @@ import type { RGB } from "../core/types";
 export interface ThemeState {
   fg: RGB;
   bg: RGB;
+  // When true (default), render the font's exact source colors. When false,
+  // mask glyphs to fg/bg (the 1-bit/firmware look).
+  preserveColors: boolean;
 }
 
 export interface ThemePreset {
@@ -22,7 +25,11 @@ export const THEME_PRESETS: ThemePreset[] = [
   { id: "white", label: "White on black", fg: [235, 235, 235], bg: [10, 10, 10] },
 ];
 
-const initialState: ThemeState = { fg: THEME_PRESETS[0].fg, bg: THEME_PRESETS[0].bg };
+const initialState: ThemeState = {
+  fg: THEME_PRESETS[0].fg,
+  bg: THEME_PRESETS[0].bg,
+  preserveColors: true,
+};
 
 const themeSlice = createSlice({
   name: "theme",
@@ -41,8 +48,11 @@ const themeSlice = createSlice({
         state.bg = preset.bg;
       }
     },
+    setPreserveColors(state, action: PayloadAction<boolean>) {
+      state.preserveColors = action.payload;
+    },
   },
 });
 
-export const { setFg, setBg, applyThemePreset } = themeSlice.actions;
+export const { setFg, setBg, applyThemePreset, setPreserveColors } = themeSlice.actions;
 export default themeSlice.reducer;

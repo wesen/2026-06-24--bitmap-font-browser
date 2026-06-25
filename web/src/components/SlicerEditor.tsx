@@ -115,6 +115,35 @@ export default function SlicerEditor() {
           >
             reset
           </button>
+          <label
+            style={{ fontSize: 11, display: "flex", flexDirection: "column", width: "100%" }}
+          >
+            <span style={{ opacity: 0.6 }}>
+              charset (cell→char; blank = ASCII from firstCP)
+            </span>
+            <input
+              type="text"
+              spellCheck={false}
+              value={slicing.charset ?? ""}
+              placeholder="e.g. ABCDEFGHIJKLMNOPQRSTUVWXYZ for DUKEFONT-style"
+              onChange={(e) =>
+                dispatch(
+                  setSlicing({
+                    name: font.name,
+                    config: { ...slicing, charset: e.target.value || undefined },
+                  }),
+                )
+              }
+              style={{
+                width: "100%",
+                fontSize: 12,
+                fontFamily: "ui-monospace, monospace",
+                background: "#0e1014",
+                color: "#ddd",
+                border: "1px solid #2a2e37",
+              }}
+            />
+          </label>
         </div>
         <div
           style={{

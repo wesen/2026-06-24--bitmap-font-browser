@@ -39,6 +39,10 @@ export interface SlicingConfig {
   threshold: number; // 0..255; pixel "on" if its per-channel distance from the
   // detected background color >= threshold (handles colored ink, both polarities)
   invert: boolean;
+  // Optional explicit charset: the i-th character is the glyph drawn in cell i,
+  // overriding the firstCodepoint + ASCII-order assumption. Needed for sheets
+  // whose layout isn't standard ASCII-from-space (e.g. DUKEFONT starts at 'A').
+  charset?: string;
 }
 
 /** An indexed, binarized glyph atlas. `bits` is packed 1bpp (8 px/byte). */
@@ -49,6 +53,12 @@ export interface GlyphSet {
   count: number;
   bits: Uint8Array; // packed: bit i = pixel; see fontLoader for index math
   has: Uint8Array; // 1 if glyph index is non-blank
+  // Optional original-color atlas (3 bytes/pixel, same indexing as bits*3),
+  // present when the sheet was sliced with captureColor. Used by the
+  // color-preserving render mode to copy exact source colors to the output.
+  rgb?: Uint8Array;
+  // Optional explicit charset (cell index -> character); see SlicingConfig.
+  charset?: string;
 }
 
 /** RGB triple, 0..255. */
@@ -64,4 +74,8 @@ export interface RenderRequest {
   fg: RGB;
   bg: RGB;
   wrap: boolean;
+  // "mask" (default): ink pixels painted with fg, background with bg — the
+  // firmware/1-bit path. "source": ink pixels keep their exact original colors
+  // (requires glyphs.rgb); background stays transparent over the canvas bg.
+  colorMode?: "mask" | "source";
 }
